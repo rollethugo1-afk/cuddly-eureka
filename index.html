@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a73e8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 40%22%3E%3Cpath d=%22M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 40 14 40s14-15.7 14-26.1C28 6.2 21.7 0 14 0z%22 fill=%22%23ea4335%22/%3E%3Ctext x=%2214%22 y=%2220%22 font-size=%2214%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22%3EE%3C/text%3E%3C/svg%3E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Eureka">
+<meta name="apple-mobile-web-app-title" content="Eureka">
+<meta name="description" content="Eureka : trouvez le point de rendez-vous le plus juste entre plusieurs personnes dans une ville, avec les itinéraires de chacun.">
+<title>Eureka · le point de rendez-vous idéal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+<style>
+:root{--blue:#1a73e8;--ink:#202124;--muted:#5f6368;--line:#e8eaed;--soft:#f1f3f4;--red:#ea4335;--shadow:0 2px 4px rgba(0,0,0,.2),0 -1px 0 rgba(0,0,0,.02)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font:15px/1.45 Roboto,Arial,sans-serif;overflow:hidden}
+.ms{font-family:"Material Symbols Outlined";font-size:22px;line-height:1;font-weight:normal;font-style:normal;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;user-select:none}
+#map{position:fixed;inset:0;z-index:0;background:#e5e3df}
+#ui{position:fixed;top:12px;left:12px;width:400px;max-width:calc(100vw - 24px);bottom:12px;display:flex;flex-direction:column;gap:10px;z-index:500;pointer-events:none}
+#ui>*{pointer-events:auto}
+#search{position:relative;background:#fff;border-radius:24px;box-shadow:var(--shadow);display:flex;align-items:center;height:48px;padding:0 8px 0 16px;gap:10px}
+#search .ms{color:var(--muted)}
+#q{flex:1;border:0;outline:0;font:inherit;font-size:16px;background:none;color:var(--ink);height:100%}
+#q::-webkit-search-cancel-button{display:none}
+#sug{position:absolute;z-index:1000;left:0;right:0;top:52px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);list-style:none;margin:0;padding:6px 0}
+#sug li{padding:10px 16px;cursor:pointer;font-size:14px;display:flex;gap:12px;align-items:center}
+#sug li .ms{color:var(--muted);font-size:20px}
+#sug li:hover,#sug li.on{background:var(--soft)}
+#panel{background:#fff;border-radius:8px;box-shadow:var(--shadow);overflow-y:auto;flex:0 1 auto;min-height:0}
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border:0}
+h2{font-size:16px;font-weight:500;margin:0 0 8px}
+.p{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:12px;align-items:center;padding:6px 0}
+.av{width:32px;height:32px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:500;font-size:15px}
+.nm{border:0;font:inherit;font-weight:500;width:100%;padding:2px 0;color:var(--ink);background:none;border-bottom:1px solid transparent}
+.nm:hover,.nm:focus{border-bottom-color:var(--line);outline:0}
+.addr{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;background:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.ib:hover{background:var(--soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid #dadce0;background:#fff;border-radius:18px;height:36px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font:500 14px Roboto,sans-serif;color:#3c4043;cursor:pointer}
+.chip .ms{font-size:20px}
+.chip:hover{background:var(--soft)}
+.chip[aria-pressed=true]{background:#e8f0fe;border-color:#e8f0fe;color:#1967d2}
+.go{width:100%;border:0;border-radius:20px;height:44px;background:var(--blue);color:#fff;font:500 15px Roboto,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.go:hover{background:#1765cc;box-shadow:0 1px 3px rgba(60,64,67,.3)}
+.go:disabled{opacity:.7;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.err{color:#d93025;font-size:13px;margin:6px 0 0}
+select,#key{font:inherit;font-size:15px;border:1px solid #dadce0;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+#res:empty{display:none}
+.place h3{font-size:22px;font-weight:400;margin:0 0 2px;line-height:1.25}
+.place .sub{color:var(--muted);font-size:14px}
+.acts{display:flex;gap:18px;margin:14px 0 4px}
+.act{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--blue);font:500 12px Roboto,sans-serif;cursor:pointer;text-decoration:none;padding:0}
+.act span.ms{width:40px;height:40px;border-radius:50%;border:1px solid #dadce0;display:grid;place-items:center;font-size:20px}
+.act.pri span.ms{background:var(--blue);color:#fff;border-color:var(--blue)}
+.bar{display:grid;grid-template-columns:24px minmax(0,6em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.bar .av{width:24px;height:24px;font-size:12px}
+.bar i{display:block;height:8px;border-radius:4px}
+.places{list-style:none;padding:0;margin:0}
+.places li{display:flex;gap:12px;align-items:center;padding:8px 0;font-size:14px}
+.places li .ms{color:var(--muted)}
+.places small{color:var(--muted);display:block}
+#layers{position:fixed;left:12px;bottom:24px;z-index:500;background:#fff;border-radius:8px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px}
+#layers select{border:0;padding:6px 4px;font-size:14px;width:auto}
+#layers{width:max-content}
+#ui:has(#panel) ~ #layers{left:424px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;list-style:none;display:flex;align-items:center;gap:4px}
+details.it{border-top:1px solid var(--line);padding:4px 0}
+details.it>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:24px minmax(0,1fr) auto 24px;gap:10px;align-items:center;padding:8px 0;font-size:14px;color:var(--ink)}
+details.it>summary::-webkit-details-marker{display:none}
+details.it>summary .ms{color:var(--muted);transition:transform .15s}
+details.it>summary .chev{display:inline-block}
+details.it[open]>summary .chev{transform:rotate(180deg)}
+details.it .av{width:24px;height:24px;font-size:12px}
+.legs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2px}
+.legs .ms{font-size:18px;color:var(--muted)}
+.line{display:inline-block;min-width:22px;padding:1px 6px;border-radius:4px;font:500 12px Roboto,sans-serif;text-align:center}
+ol.steps{list-style:none;margin:0 0 8px;padding:0 0 0 12px;border-left:3px solid var(--line)}
+ol.steps li{position:relative;padding:6px 0 6px 18px;font-size:14px}
+ol.steps li::before{content:"";position:absolute;left:-8px;top:12px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #9aa0a6}
+ol.steps li.tr::before{border-color:var(--c,#1a73e8);background:var(--c,#1a73e8)}
+ol.steps small{display:block;color:var(--muted);font-size:13px}
+ol.steps .t{font-weight:500;color:var(--ink)}
+.gdir{font-size:13px;color:var(--blue);text-decoration:none;display:inline-flex;gap:4px;align-items:center;margin:0 0 8px 12px}
+.gdir .ms{font-size:18px}
+.cmp{display:flex;gap:10px;align-items:flex-start;background:#e8f0fe;color:#174ea6;border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
+.cmp .ms{font-size:20px}
+.vtype{color:#202124!important}
+.rate{color:#5f6368}.rate b{color:#202124;font-weight:500}.st{color:#fbbc04;letter-spacing:1px}
+.vact{display:block;margin-top:4px;font-size:13px}
+.vact .lnk{font-size:13px}
+.places li.hl{background:#e8f0fe;border-radius:8px}
+.places li{align-items:flex-start}
+.vpin{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #e8710a;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.vpin .ms{font-size:16px;color:#e8710a}
+a.lnk{text-decoration:none}
+.lnk{border:0;background:none;color:var(--blue);font:500 14px Roboto,sans-serif;padding:0;cursor:pointer;text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px}.brand b{display:block;font-size:20px;font-weight:700;letter-spacing:-.2px;line-height:1.1}.brand small{display:block;font-size:12px;color:var(--muted)}
+.logo{width:26px;height:37px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+#sharebox{background:#f8f9fa;border-radius:8px;padding:12px;margin-bottom:10px}
+#sharebox input{font:inherit;font-size:14px;border:1px solid #dadce0;border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+.shead{display:flex;align-items:center;gap:8px}.shead .ms{color:var(--blue)}
+.sync{margin-left:auto;font-size:12px;color:#188038}.sync.bad{color:#d93025}
+.you{display:inline-block;font-size:11px;font-weight:500;color:#fff;background:var(--blue);border-radius:4px;padding:0 6px;margin-bottom:2px}
+details.it.mine{background:#e8f0fe;border-radius:8px;padding:4px 8px}
+footer{font-size:11px;color:var(--muted);padding:10px 16px}
+.leaflet-control-zoom{border:0!important;box-shadow:var(--shadow)!important;border-radius:8px!important;overflow:hidden}
+.leaflet-control-zoom a{width:40px!important;height:40px!important;line-height:40px!important;color:#666!important}
+.pin{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;font:500 14px Roboto,sans-serif}
+.gpin{width:28px;height:40px;position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+@media(max-width:760px){
+  #ui{top:8px;left:8px;right:8px;width:auto;bottom:auto;max-width:none;position:fixed}
+  #panel{position:fixed;left:0;right:0;bottom:0;max-height:48vh;border-radius:16px 16px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+  #panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:#dadce0;margin:8px auto 0}
+  #layers,#ui:has(#panel) ~ #layers{left:auto;right:8px;bottom:calc(48vh + 12px);top:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Carte"></div>
+<div id="ui">
+  <div id="search">
+    <span class="ms" aria-hidden="true">search</span>
+    <input id="q" type="search" placeholder="Ajouter une personne : adresse, lieu…" autocomplete="off" aria-label="Ajouter une personne par adresse">
+    <ul id="sug" hidden></ul>
+  </div>
+  <div id="panel">
+    <div class="sec">
+      <div class="phead"><div class="brand"><svg class="logo" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 40 14 40s14-15.7 14-26.1C28 6.2 21.7 0 14 0z" fill="#ea4335"/><text x="14" y="19.5" font-size="14" font-family="Roboto,Arial,sans-serif" font-weight="700" fill="#fff" text-anchor="middle">E</text></svg><span><b>Eureka</b><small>Le point de rendez-vous idéal</small></span></div><button class="chip" id="sharebtn"><span class="ms">share</span>Partager</button></div>
+      <div id="sharebox" hidden></div>
+      <div id="people"></div>
+      <p class="hint">Cherchez une adresse ou cliquez sur la carte pour ajouter quelqu'un. Faites glisser un repère pour l'ajuster.</p>
+    </div>
+    <div class="sec">
+      <div class="chips" id="modes" role="group" aria-label="Déplacement">
+        <button class="chip" data-mode="transit"><span class="ms">directions_transit</span>Transports</button>
+        <button class="chip" data-mode="foot"><span class="ms">directions_walk</span>À pied</button>
+        <button class="chip" data-mode="bike"><span class="ms">directions_bike</span>Vélo</button>
+        <button class="chip" data-mode="car"><span class="ms">directions_car</span>Voiture</button>
+        <button class="chip" data-mode="geo"><span class="ms">straighten</span>Vol d'oiseau</button>
+      </div>
+      <div class="chips" id="crits" role="group" aria-label="Critère">
+        <button class="chip" data-crit="fair"><span class="ms">balance</span>Le plus équitable</button>
+        <button class="chip" data-crit="sum"><span class="ms">functions</span>Moins de trajet total</button>
+      </div>
+      <div id="when" hidden style="margin-bottom:10px"><label for="dep">Départ en transports en commun</label><input id="dep" type="datetime-local" style="font:inherit;font-size:15px;border:1px solid #dadce0;border-radius:8px;padding:8px 10px;width:100%"></div>
+      <select id="mode" hidden><option value="transit"></option><option value="foot"></option><option value="bike"></option><option value="car"></option><option value="geo"></option></select>
+      <select id="crit" hidden><option value="fair"></option><option value="sum"></option></select>
+      <button class="go" id="go"><span class="ms">my_location</span><span id="golbl">Trouver le point de rendez-vous</span></button>
+      <p class="hint" id="crithint"></p>
+    </div>
+    <div class="sec" id="res"></div>
+    <div class="sec" id="gkey" hidden>
+      <label for="key">Clé API Google Maps</label>
+      <div class="row"><input id="key" type="text" placeholder="AIza…" autocomplete="off" spellcheck="false"><button class="chip" id="keyok" style="flex:0 0 auto">Valider</button></div>
+      <p class="hint">Google demande une clé gratuite pour afficher ses cartes. Créez-la sur <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener">Google Cloud</a> avec l'API « Maps JavaScript » activée. Elle reste enregistrée dans votre navigateur.</p>
+      <p class="err" id="gerr" hidden></p>
+    </div>
+    <footer>Fonds de carte gratuits : Esri, OpenStreetMap, OSM France, ÖPNVKarte, OpenRailwayMap, OpenTopoMap, CyclOSM, IGN. Google avec votre clé. Itinéraires : OSRM (FOSSGIS). Adresses : Nominatim. Lieux : OpenStreetMap (Overpass, Photon). Adresses : Géoplateforme IGN (BAN), Photon. Transports en commun : <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>.</footer>
+  </div>
+</div>
+<div id="layers"><span class="ms" aria-hidden="true">layers</span>
+  <select id="base" aria-label="Fond de carte"><optgroup label="Gratuits, sans clé">
+    <option value="plan">Plan</option>
+    <option value="sat">Satellite</option>
+    <option value="transport">Transports en commun</option>
+    <option value="rail">Réseau ferré (trains, métro, tram)</option>
+    <option value="bike">Vélo (pistes cyclables)</option>
+    <option value="relief">Relief</option>
+    <option value="light">Clair</option>
+    <option value="dark">Sombre</option>
+    <option value="osm">OpenStreetMap</option>
+    <option value="osmfr">OpenStreetMap France</option>
+    <option value="ign">Plan IGN (France)</option>
+    <option value="ignphoto">Photos aériennes IGN (France)</option>
+  </optgroup>
+  <optgroup label="Avec votre clé Google">
+    <option value="roadmap">Google Maps</option>
+    <option value="hybrid">Google satellite</option>
+  </optgroup></select>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<!-- Calculs purs (testables sans navigateur) -->
+<script id="core">
+var Core = (function () {
+  var R = 6371008.8;
+  // Projection locale équirectangulaire autour d'un point de référence (précise à l'échelle d'une ville)
+  function projector(ref) {
+    var k = Math.cos(ref.lat * Math.PI / 180);
+    return {
+      to: function (p) { return { x: (p.lng - ref.lng) * Math.PI / 180 * R * k, y: (p.lat - ref.lat) * Math.PI / 180 * R }; },
+      from: function (q) { return { lat: ref.lat + q.y / R * 180 / Math.PI, lng: ref.lng + q.x / (R * k) * 180 / Math.PI }; }
+    };
+  }
+  function centroid(pts) {
+    var lat = 0, lng = 0;
+    pts.forEach(function (p) { lat += p.lat; lng += p.lng; });
+    return { lat: lat / pts.length, lng: lng / pts.length };
+  }
+  function haversine(a, b) {
+    var t = Math.PI / 180, dLat = (b.lat - a.lat) * t, dLng = (b.lng - a.lng) * t;
+    var h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  // Médiane géométrique (Weiszfeld) : minimise la somme des distances
+  function geometricMedian(pts) {
+    if (pts.length === 1) return { lat: pts[0].lat, lng: pts[0].lng };
+    var pr = projector(centroid(pts)), xs = pts.map(pr.to);
+    var c = { x: 0, y: 0 };
+    xs.forEach(function (p) { c.x += p.x / xs.length; c.y += p.y / xs.length; });
+    for (var it = 0; it < 500; it++) {
+      var nx = 0, ny = 0, w = 0, hit = null;
+      for (var i = 0; i < xs.length; i++) {
+        var d = Math.hypot(xs[i].x - c.x, xs[i].y - c.y);
+        if (d < 1e-7) { hit = xs[i]; continue; }
+        nx += xs[i].x / d; ny += xs[i].y / d; w += 1 / d;
+      }
+      if (w === 0) break;
+      var n = { x: nx / w, y: ny / w };
+      if (hit) { // le point courant coïncide avec un participant : test d'optimalité
+        var gx = 0, gy = 0;
+        xs.forEach(function (p) { var d = Math.hypot(p.x - c.x, p.y - c.y); if (d >= 1e-7) { gx += (p.x - c.x) / d; gy += (p.y - c.y) / d; } });
+        if (Math.hypot(gx, gy) <= 1) break;
+      }
+      var moved = Math.hypot(n.x - c.x, n.y - c.y);
+      c = n;
+      if (moved < 1e-4) break;
+    }
+    return pr.from(c);
+  }
+  // Plus petit cercle englobant (Welzl itératif) : minimise la plus grande distance
+  function minEnclosingCircle(pts) {
+    var pr = projector(centroid(pts)), xs = pts.map(pr.to);
+    function circ2(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 }; }
+    function circ3(a, b, c) {
+      var d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+      if (Math.abs(d) < 1e-12) { // alignés : prendre le diamètre le plus long
+        var cs = [circ2(a, b), circ2(a, c), circ2(b, c)];
+        return cs.sort(function (u, v) { return v.r - u.r; })[0];
+      }
+      var a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
+      var ux = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
+      var uy = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+      return { x: ux, y: uy, r: Math.hypot(a.x - ux, a.y - uy) };
+    }
+    function inside(c, p) { return Math.hypot(p.x - c.x, p.y - c.y) <= c.r + 1e-6; }
+    var c = null;
+    for (var i = 0; i < xs.length; i++) {
+      if (c && inside(c, xs[i])) continue;
+      c = { x: xs[i].x, y: xs[i].y, r: 0 };
+      for (var j = 0; j < i; j++) {
+        if (inside(c, xs[j])) continue;
+        c = circ2(xs[i], xs[j]);
+        for (var k = 0; k < j; k++) if (!inside(c, xs[k])) c = circ3(xs[i], xs[j], xs[k]);
+      }
+    }
+    var center = pr.from(c);
+    return { lat: center.lat, lng: center.lng, r: c.r };
+  }
+  // Grille de points candidats autour d'un centre (rayon en mètres)
+  function grid(center, radius, n) {
+    var pr = projector(center), out = [];
+    for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
+      var x = -radius + 2 * radius * i / (n - 1), y = -radius + 2 * radius * j / (n - 1);
+      out.push(pr.from({ x: x, y: y }));
+    }
+    return out;
+  }
+  // Score d'un candidat à partir des temps de chaque personne
+  function score(times, crit) {
+    if (times.some(function (t) { return t == null; })) return Infinity;
+    var max = Math.max.apply(null, times), sum = times.reduce(function (a, b) { return a + b; }, 0);
+    // équitable : d'abord le trajet le plus long, puis le total pour départager
+    return crit === 'fair' ? max * 1000 + sum / times.length : sum * 1000 + max;
+  }
+  // Choisit le meilleur candidat ; matrix[i][j] = temps de la personne i vers le candidat j
+  function pickBest(matrix, crit) {
+    var best = -1, bestS = Infinity;
+    for (var j = 0; j < matrix[0].length; j++) {
+      var times = matrix.map(function (row) { return row[j]; });
+      var s = score(times, crit);
+      if (s < bestS) { bestS = s; best = j; }
+    }
+    return best;
+  }
+  // Décode une polyligne encodée (format Google) avec la précision donnée
+  function decodePolyline(str, precision) {
+    var f = Math.pow(10, precision || 5), i = 0, lat = 0, lng = 0, out = [];
+    while (i < str.length) {
+      var b, shift = 0, res = 0;
+      do { b = str.charCodeAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lat += (res & 1) ? ~(res >> 1) : (res >> 1);
+      shift = 0; res = 0;
+      do { b = str.charCodeAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lng += (res & 1) ? ~(res >> 1) : (res >> 1);
+      out.push([lat / f, lng / f]);
+    }
+    return out;
+  }
+  return { decodePolyline: decodePolyline, haversine: haversine, geometricMedian: geometricMedian, minEnclosingCircle: minEnclosingCircle, grid: grid, score: score, pickBest: pickBest, centroid: centroid };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+
+<script>
+{
+const COLORS = ['#1f6feb', '#f08c00', '#2b8a3e', '#7048e8', '#0b7285', '#c2255c', '#5c940d', '#862e9c', '#d9480f', '#364fc7'];
+const OSRM = { foot: 'https://routing.openstreetmap.de/routed-foot', bike: 'https://routing.openstreetmap.de/routed-bike', car: 'https://routing.openstreetmap.de/routed-car' };
+const MAX = 10;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtT = s => s < 60 ? '< 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + String(Math.round(s % 3600 / 60)).padStart(2, '0');
+const fmtD = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+
+let people = [];
+const dirty = new Set(), removed = new Set();
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 12);
+try { people = JSON.parse(localStorage.getItem('rdv-people') || '[]'); } catch (e) { }
+people.forEach(p => p.id = p.id || rid());
+try { const s = JSON.parse(localStorage.getItem('rdv-settings') || '{}'); if (s.mode) $('mode').value = s.mode; if (s.crit) $('crit').value = s.crit; if (s.base) $('base').value = s.base === 'osm' ? 'plan' : s.base; } catch (e) { }
+const save = () => { if (gid) { schedulePush(); try { localStorage.setItem('rdv-settings', JSON.stringify({ mode: $('mode').value, crit: $('crit').value, base: $('base').value })); } catch (e) { } return; } try { localStorage.setItem('rdv-people', JSON.stringify(people.map(p => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, addr: p.addr })))); localStorage.setItem('rdv-settings', JSON.stringify({ mode: $('mode').value, crit: $('crit').value, base: $('base').value })); } catch (e) { } };
+
+const map = L.map('map', { zoomControl: false }).setView([48.8566, 2.3522], 12);
+// Fonds de carte gratuits, sans clé API
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const OSM_ATTR = '© OpenStreetMap';
+const IGN = layer => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=`;
+const esriRef = (name, opts) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', Object.assign({ maxZoom: 19 }, opts));
+// Tous ces fonds sont gratuits et sans clé API
+const FREE = {
+  plan: () => esriRef('World_Street_Map', { attribution: 'Tiles © Esri, HERE, Garmin, ' + OSM_ATTR }),
+  sat: () => L.layerGroup([esriRef('World_Imagery', { attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' }), esriRef('Reference/World_Boundaries_and_Places')]),
+  osm: () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTR }),
+  osmfr: () => L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', { maxZoom: 20, subdomains: 'abc', attribution: OSM_ATTR + ', OSM France' }),
+  transport: () => L.tileLayer('https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png', { maxZoom: 18, attribution: 'ÖPNVKarte (memomaps.de), ' + OSM_ATTR }),
+  rail: () => L.layerGroup([esriRef('Canvas/World_Light_Gray_Base', { maxZoom: 16, maxNativeZoom: 16, attribution: 'Tiles © Esri' }), L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: 'OpenRailwayMap, ' + OSM_ATTR })]),
+  relief: () => L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, subdomains: 'abc', attribution: 'OpenTopoMap (CC-BY-SA), ' + OSM_ATTR }),
+  bike: () => L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { maxZoom: 20, subdomains: 'abc', attribution: 'CyclOSM, ' + OSM_ATTR }),
+  light: () => L.layerGroup([esriRef('Canvas/World_Light_Gray_Base', { maxZoom: 16, maxNativeZoom: 16, attribution: 'Tiles © Esri' }), esriRef('Canvas/World_Light_Gray_Reference', { maxZoom: 16, maxNativeZoom: 16 })]),
+  dark: () => L.layerGroup([esriRef('Canvas/World_Dark_Gray_Base', { maxZoom: 16, maxNativeZoom: 16, attribution: 'Tiles © Esri' }), esriRef('Canvas/World_Dark_Gray_Reference', { maxZoom: 16, maxNativeZoom: 16 })]),
+  ign: () => L.tileLayer(IGN('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2') + 'image/png', { maxZoom: 19, attribution: '© IGN Géoplateforme' }),
+  ignphoto: () => L.tileLayer(IGN('ORTHOIMAGERY.ORTHOPHOTOS') + 'image/jpeg', { maxZoom: 19, attribution: '© IGN Géoplateforme' })
+};
+let freeLayer = null;
+function setFree(v) {
+  if (freeLayer) map.removeLayer(freeLayer);
+  freeLayer = FREE[v]().addTo(map);
+  // Si un fond ne répond pas, on bascule automatiquement sur un autre fond gratuit
+  let ok = 0, ko = 0;
+  const tl = freeLayer.getLayers ? freeLayer.getLayers()[0] : freeLayer, me = freeLayer;
+  tl.on('tileload', () => ok++);
+  tl.on('tileerror', () => {
+    if (++ko === 4 && ok === 0 && freeLayer === me) {
+      const next = v === 'osm' ? 'plan' : 'osm';
+      if (!setFree.tried) { setFree.tried = true; $('base').value = next; setFree(next); }
+    }
+  });
+}
+
+// Fond de carte Google Maps (via l'API officielle Maps JavaScript + GoogleMutant)
+let gLayer = null, gLoad = null;
+const getKey = () => { try { return localStorage.getItem('rdv-gkey') || ''; } catch (e) { return ''; } };
+function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+function loadGoogle(key) {
+  if (!gLoad) gLoad = new Promise((ok, ko) => {
+    window.gm_authFailure = () => { gLoad = null; ko(new Error('auth')); showGErr('Google a refusé la clé. Vérifiez qu\'elle est valide et que l\'API « Maps JavaScript » est activée.'); if (!FREE[$('base').value]) setBase('plan'); };
+    window.__gmReady = ok;
+    loadScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=__gmReady`).catch(e => { gLoad = null; ko(e); });
+  }).then(() => loadScript('https://unpkg.com/leaflet.gridlayer.googlemutant@0.16.0/dist/Leaflet.GoogleMutant.js'));
+  return gLoad;
+}
+function showGErr(t) { $('gerr').textContent = t; $('gerr').hidden = !t; }
+async function setBase(v) {
+  $('base').value = v;
+  if (!FREE[v] && v !== 'roadmap' && v !== 'hybrid') v = 'plan';
+  $('base').value = v;
+  $('gkey').hidden = !!FREE[v];
+  showGErr('');
+  if (FREE[v]) { if (gLayer) map.removeLayer(gLayer); gLayer = null; setFree.tried = false; setFree(v); return; }
+  if (!freeLayer) setFree('plan');
+  const key = getKey();
+  $('key').value = key;
+  if (!key) { if (!freeLayer) setFree('plan'); showGErr('Entrez votre clé API pour afficher Google Maps. En attendant, le plan gratuit reste affiché.'); return; }
+  try {
+    await loadGoogle(key);
+    if (gLayer) map.removeLayer(gLayer);
+    gLayer = L.gridLayer.googleMutant({ type: v, maxZoom: 21 }).addTo(map);
+    gLayer.bringToBack();
+    if (freeLayer) map.removeLayer(freeLayer); freeLayer = null;
+    $('gkey').hidden = true;
+  } catch (e) { if (!$('gerr').textContent) showGErr('Impossible de charger Google Maps. Vérifiez votre connexion et votre clé.'); }
+}
+$('base').addEventListener('change', () => { setBase($('base').value); save(); });
+$('keyok').addEventListener('click', () => {
+  const k = $('key').value.trim(); if (!k) return;
+  const old = getKey();
+  try { localStorage.setItem('rdv-gkey', k); } catch (e) { }
+  if (old && old !== k && gLoad) { showGErr('Nouvelle clé enregistrée. Rechargez la page pour l\'utiliser.'); return; }
+  if (window.onGoogleKey) window.onGoogleKey();
+  if ($('base').value === 'roadmap' || $('base').value === 'hybrid') setBase($('base').value);
+  else { $('gkey').hidden = true; }
+});
+$('key').addEventListener('keydown', e => { if (e.key === 'Enter') $('keyok').click(); });
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+// Cadrage qui tient compte du panneau (à gauche sur ordinateur, en bas sur mobile)
+const fitOpts = () => innerWidth > 760 ? { paddingTopLeft: [440, 40], paddingBottomRight: [40, 40] } : { paddingTopLeft: [20, 80], paddingBottomRight: [20, innerHeight * 0.5] };
+const fit = pts => map.fitBounds(L.latLngBounds(pts), fitOpts());
+const layer = L.layerGroup().addTo(map), resLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
+
+const initial = n => esc((String(n).trim()[0] || '?').toUpperCase());
+function pinIcon(color, name) { return L.divIcon({ className: '', html: `<div class="pin" style="background:${color}">${initial(name)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }); }
+// Repère rouge façon Google Maps pour le point de rendez-vous
+const starIcon = L.divIcon({ className: '', html: '<svg class="gpin" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 40 14 40s14-15.7 14-26.1C28 6.2 21.7 0 14 0z" fill="#ea4335" stroke="#b31412" stroke-width="1"/><circle cx="14" cy="14" r="5" fill="#b31412"/></svg>', iconSize: [28, 40], iconAnchor: [14, 40] });
+
+// Adresse à partir d'un point : IGN (France, au numéro près), sinon Nominatim
+async function reverse(lat, lng) {
+  try {
+    const j = await (await fetch(`https://data.geopf.fr/geocodage/reverse?lon=${lng}&lat=${lat}&index=address&limit=1`)).json();
+    const f = j.features && j.features[0];
+    if (f && !(f.properties.distance > 60)) return f.properties.label;
+  } catch (e) { }
+  try {
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&accept-language=fr`)).json();
+    if (!j.address) return j.display_name || '';
+    const a = j.address;
+    const street = [a.house_number, a.road || a.pedestrian || a.square || a.footway].filter(Boolean).join(' ');
+    return [j.name && j.name !== a.road ? j.name : '', street, [a.postcode, a.city || a.town || a.village].filter(Boolean).join(' ')].filter(Boolean).join(', ') || j.display_name;
+  } catch (e) { return ''; }
+}
+
+// Recherche d'adresses précises : numéro + rue + ville
+const TYPE_ICON = { house: 'home', street: 'add_road', city: 'location_city', poi: 'location_on' };
+async function searchIGN(q, c) {
+  const j = await (await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&autocomplete=1&limit=6&index=address&lat=${c.lat}&lon=${c.lng}`)).json();
+  const kind = { housenumber: 'house', street: 'street', locality: 'street', municipality: 'city' };
+  return (j.features || []).filter(f => f.properties.score > 0.35).map(f => ({
+    lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: kind[f.properties.type] || 'poi',
+    main: f.properties.name, sub: [f.properties.postcode, f.properties.city].filter(Boolean).join(' '), label: f.properties.label
+  }));
+}
+async function searchPhoton(q, c) {
+  const j = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr&lat=${c.lat}&lon=${c.lng}`)).json();
+  return (j.features || []).map(f => {
+    const p = f.properties;
+    const kind = p.housenumber ? 'house' : p.type === 'street' ? 'street' : /city|district|county|state|country/.test(p.type) ? 'city' : 'poi';
+    const main = p.housenumber ? `${p.housenumber} ${p.street || ''}`.trim() : p.name || p.street || '';
+    const sub = [p.type !== 'city' && p.city, p.postcode, p.country].filter(Boolean).join(', ');
+    return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind, main, sub, label: [main, [p.postcode, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') };
+  });
+}
+async function geocode(q) {
+  const c = map.getCenter();
+  const [ign, ph] = await Promise.allSettled([searchIGN(q, c), searchPhoton(q, c)]);
+  const out = [];
+  const add = list => list.forEach(r => { if (out.length < 7 && !out.some(o => Core.haversine(o, r) < 25)) out.push(r); });
+  if (ign.status === 'fulfilled') add(ign.value);
+  if (ph.status === 'fulfilled') add(ph.value);
+  if (!out.length && ign.status === 'rejected' && ph.status === 'rejected') throw new Error('geocode');
+  // Les adresses au numéro près d'abord
+  const rank = { house: 0, poi: 1, street: 2, city: 3 };
+  return out.sort((a, b) => rank[a.kind] - rank[b.kind]);
+}
+
+function addPerson(lat, lng, addr) {
+  if (people.length >= MAX) { $('res').innerHTML = `<p class="err">${MAX} personnes maximum.</p>`; return; }
+  const used = new Set(people.map(p => p.name));
+  let n = people.length + 1; while (used.has('Personne ' + n)) n++;
+  const p = { id: rid(), name: 'Personne ' + n, lat, lng, addr: addr || '' };
+  people.push(p); dirty.add(p.id);
+  if (!addr) reverse(lat, lng).then(a => { const q = people.find(x => x.id === p.id); if (q) { q.addr = a; dirty.add(q.id); render(); save(); } });
+  // Dans un groupe partagé, la première adresse ajoutée depuis cet appareil est « moi » : on propose de saisir son prénom
+  const mineNow = gid && !me;
+  if (mineNow) { me = p.id; try { localStorage.setItem('rdv-me-' + gid, me); } catch (e) { } }
+  render(); save(); clearResult();
+  if (gid) drawShare();
+  if (mineNow) { const inp = document.querySelector(`.nm[data-i="${people.length - 1}"]`); if (inp) { inp.focus(); inp.select(); } }
+}
+
+function render() {
+  layer.clearLayers();
+  $('people').innerHTML = people.length ? people.map((p, i) => `
+    <div class="p">
+      <span class="av" style="background:${COLORS[i % COLORS.length]}">${initial(p.name)}</span>
+      <div>${p.id === me ? '<span class="you">Vous</span>' : ''}<input data-i="${i}" class="nm" value="${esc(p.name)}" aria-label="Nom de la personne ${i + 1}">
+      <div class="addr" title="${esc(p.addr)}">${esc(p.addr || 'Position sur la carte')}</div></div>
+      <button class="ib" data-del="${i}" aria-label="Retirer ${esc(p.name)}"><span class="ms">close</span></button>
+    </div>`).join('') : '<p class="hint" style="margin:0">Personne pour l\'instant. Ajoutez au moins 2 personnes.</p>';
+  people.forEach((p, i) => {
+    const m = L.marker([p.lat, p.lng], { icon: pinIcon(COLORS[i % COLORS.length], p.name), draggable: true, title: p.name }).addTo(layer);
+    m.bindTooltip(esc(p.name), { direction: 'top', offset: [0, -16] });
+    m.on('dragend', async () => { const ll = m.getLatLng(); p.lat = ll.lat; p.lng = ll.lng; p.addr = ''; dirty.add(p.id); render(); save(); clearResult(); const a = await reverse(p.lat, p.lng); const q = people.find(x => x.id === p.id); if (q) { q.addr = a; dirty.add(q.id); render(); save(); } });
+  });
+}
+
+function clearResult() { resLayer.clearLayers(); routeLayer.clearLayers(); $('res').innerHTML = ''; }
+
+$('people').addEventListener('input', e => { if (e.target.classList.contains('nm')) { const p = people[+e.target.dataset.i]; p.name = e.target.value; dirty.add(p.id); if (!gid) save(); } });
+$('people').addEventListener('change', () => { render(); if (gid) { save(); drawShare(); } });
+$('people').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { const [p] = people.splice(+d.dataset.del, 1); if (p) removed.add(p.id); render(); save(); clearResult(); if (gid) drawShare(); } });
+map.on('click', e => addPerson(e.latlng.lat, e.latlng.lng));
+
+// Recherche d'adresse
+let timer, sugs = [], active = -1;
+$('q').addEventListener('input', () => {
+  clearTimeout(timer);
+  const q = $('q').value.trim();
+  if (q.length < 3) { $('sug').hidden = true; return; }
+  timer = setTimeout(async () => {
+    try {
+      sugs = await geocode(q);
+      if ($('q').value.trim() !== q) return;
+      active = -1;
+      $('sug').innerHTML = sugs.length ? sugs.map((s, i) => `<li data-s="${i}"><span class="ms">${TYPE_ICON[s.kind]}</span><span><b style="font-weight:500">${esc(s.main)}</b><br><small style="color:#5f6368">${esc(s.sub)}</small></span></li>`).join('') : '<li>Aucun résultat. Essayez avec le numéro, la rue et la ville.</li>';
+      $('sug').hidden = false;
+    } catch (e) { $('sug').innerHTML = '<li>Recherche indisponible. Cliquez sur la carte.</li>'; $('sug').hidden = false; }
+  }, 250);
+});
+function pick(i) {
+  const s = sugs[i]; if (!s) return;
+  addPerson(s.lat, s.lng, s.label || [s.main, s.sub].filter(Boolean).join(', '));
+  $('q').value = ''; $('sug').hidden = true;
+  map.setView([s.lat, s.lng], Math.max(map.getZoom(), s.kind === 'city' ? 13 : 17));
+}
+$('sug').addEventListener('click', e => { const li = e.target.closest('[data-s]'); if (li) pick(+li.dataset.s); });
+$('q').addEventListener('keydown', e => {
+  if ($('sug').hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : -1) + sugs.length) % sugs.length; [...$('sug').children].forEach((li, i) => li.classList.toggle('on', i === active)); }
+  if (e.key === 'Enter') { e.preventDefault(); pick(active < 0 ? 0 : active); }
+  if (e.key === 'Escape') $('sug').hidden = true;
+});
+document.addEventListener('click', e => { if (!$('search').contains(e.target)) $('sug').hidden = true; });
+
+const hints = { fair: 'Réduit au maximum le trajet de la personne la plus éloignée.', sum: 'Réduit la somme des trajets de tout le monde.' };
+const showHint = () => $('crithint').textContent = hints[$('crit').value];
+$('crit').addEventListener('change', () => { showHint(); save(); clearResult(); });
+$('mode').addEventListener('change', () => { $('when').hidden = $('mode').value !== 'transit'; save(); clearResult(); });
+{ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $('dep').value = d.toISOString().slice(0, 16); }
+$('when').hidden = $('mode').value !== 'transit';
+showHint();
+function syncChips() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === $('mode').value));
+  document.querySelectorAll('[data-crit]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crit === $('crit').value));
+}
+document.querySelectorAll('[data-mode],[data-crit]').forEach(b => b.addEventListener('click', () => {
+  const sel = b.dataset.mode ? $('mode') : $('crit');
+  sel.value = b.dataset.mode || b.dataset.crit;
+  sel.dispatchEvent(new Event('change'));
+  syncChips();
+}));
+syncChips();
+
+// Appels réseau : 2 requêtes à la fois par service et nouvelles tentatives si le service sature (erreur 429 ou 5xx)
+const queues = {};
+async function net(url, tries = 4) {
+  const host = new URL(url).host, q = queues[host] || (queues[host] = { active: 0, wait: [] });
+  if (q.active >= 2) await new Promise(r => q.wait.push(r));
+  q.active++;
+  try {
+    for (let k = 0; ; k++) {
+      try {
+        const r = await fetch(url);
+        if ((r.status === 429 || r.status >= 500) && k < tries - 1) throw new Error('HTTP ' + r.status);
+        return r;
+      } catch (e) {
+        if (k >= tries - 1) throw e;
+        await new Promise(res => setTimeout(res, 700 * 2 ** k));
+      }
+    }
+  } finally { q.active--; const nx = q.wait.shift(); if (nx) nx(); }
+}
+
+// Matrice des temps via OSRM : personnes -> candidats
+async function table(mode, pts, cands) {
+  const all = pts.concat(cands).map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
+  const src = pts.map((_, i) => i).join(';'), dst = cands.map((_, j) => pts.length + j).join(';');
+  const r = await net(`${OSRM[mode]}/table/v1/driving/${all}?sources=${src}&destinations=${dst}&annotations=duration,distance`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (j.code !== 'Ok') throw new Error(j.code);
+  return { dur: j.durations, dist: j.distances, snapped: j.destinations.map(d => ({ lat: d.location[1], lng: d.location[0] })) };
+}
+
+async function solveRouted(mode, crit) {
+  const pts = people;
+  const base = crit === 'fair' ? Core.minEnclosingCircle(pts) : Core.geometricMedian(pts);
+  const spread = Math.max(300, ...pts.map(p => Core.haversine(base, p)));
+  let best = null;
+  // 1er passage : grille large ; 2e passage : grille fine autour du meilleur
+  let center = base, radius = spread * 0.6;
+  for (let pass = 0; pass < 2; pass++) {
+    const n = Math.max(3, Math.min(7, Math.floor((90 - pts.length) / 7)));
+    const cands = Core.grid(center, radius, n);
+    cands.push(center);
+    if (pass === 0) cands.push(Core.geometricMedian(pts), Core.minEnclosingCircle(pts));
+    const t = await table(mode, pts, cands);
+    const j = Core.pickBest(t.dur, crit);
+    if (j < 0) break;
+    const times = t.dur.map(r => r[j]), dists = t.dist ? t.dist.map(r => r[j]) : null;
+    const s = Core.score(times, crit);
+    if (!best || s < best.s) best = { s, point: t.snapped[j], times, dists };
+    center = t.snapped[j]; radius = radius / 3;
+  }
+  if (!best) throw new Error('Aucun point accessible');
+  return best;
+}
+
+// Transports en commun : Transitous (MOTIS), un appel par personne vers tous les points candidats
+const TRANSITOUS = 'https://api.transitous.org/api/experimental/one-to-many-intermodal';
+function depTime() {
+  const v = $('dep').value;
+  const d = v ? new Date(v) : new Date();
+  return isNaN(d) ? new Date().toISOString() : d.toISOString();
+}
+async function transitFrom(p, cands, time) {
+  const many = cands.map(c => c.lat.toFixed(6) + ';' + c.lng.toFixed(6)).join(',');
+  const r = await net(`${TRANSITOUS}?one=${p.lat.toFixed(6)};${p.lng.toFixed(6)}&many=${many}&time=${encodeURIComponent(time)}&maxTravelTime=150&maxMatchingDistance=400`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  // Pour chaque candidat : le plus rapide entre la marche seule et les transports
+  return cands.map((_, k) => {
+    const walk = j.street_durations && j.street_durations[k] && j.street_durations[k].duration;
+    let best = walk != null ? { t: walk, tr: -1 } : null;
+    ((j.transit_durations && j.transit_durations[k]) || []).forEach(e => { if (!best || e.duration < best.t) best = { t: e.duration, tr: e.transfers }; });
+    return best;
+  });
+}
+const trLabel = x => x.tr < 0 ? 'à pied' : x.tr === 0 ? 'direct' : x.tr + ' correspondance' + (x.tr > 1 ? 's' : '');
+
+// Gares et stations autour d'un point : Transitous d'abord, OpenStreetMap (Overpass) en secours
+async function stationsNear(pt, radius) {
+  const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(pt.lat * Math.PI / 180));
+  let list = [];
+  try {
+    const r = await net(`https://api.transitous.org/api/v6/map/stops?min=${(pt.lat - dLat).toFixed(5)},${(pt.lng - dLng).toFixed(5)}&max=${(pt.lat + dLat).toFixed(5)},${(pt.lng + dLng).toFixed(5)}&grouped=true&language=fr`);
+    if (r.ok) list = (await r.json()).map(x => ({ name: x.name, lat: x.lat, lng: x.lon, imp: x.importance || 0 }));
+  } catch (e) { }
+  if (!list.length) {
+    try {
+      const q = `[out:json][timeout:10];(nwr(around:${Math.round(radius)},${pt.lat},${pt.lng})[public_transport=station][name];nwr(around:${Math.round(radius)},${pt.lat},${pt.lng})[railway~"^(station|halt)$"][name];);out center 60;`;
+      list = (await overpass(q)).elements.map(e => { const ll = e.center || e; return { name: e.tags.name, lat: ll.lat, lng: ll.lon, imp: e.tags.railway === 'station' && !e.tags.subway && e.tags.station !== 'subway' ? 1 : 0 }; });
+    } catch (e) { }
+  }
+  // Un seul arrêt par nom, puis les plus proches et les plus importants (grandes gares)
+  const seen = new Map();
+  list.forEach(x => { x.d = Core.haversine(pt, x); if (x.d <= radius * 1.42 && (!seen.has(x.name) || seen.get(x.name).d > x.d)) seen.set(x.name, x); });
+  const uniq = [...seen.values()];
+  const near = [...uniq].sort((a, b) => a.d - b.d).slice(0, 10);
+  const big = [...uniq].sort((a, b) => b.imp - a.imp).slice(0, 4);
+  return [...new Set(near.concat(big))];
+}
+
+// Choisit la gare ou station qui convient le mieux à tout le monde
+async function bestStation(best, crit, time, spread) {
+  const stations = await stationsNear(best.point, Math.max(700, Math.min(2000, spread * 0.4)));
+  if (!stations.length) return null;
+  const res = await Promise.all(people.map(p => transitFrom(p, stations, time).catch(() => null).then(row =>
+    row && row.some(Boolean) ? row : stations.map(c => ({ t: Core.haversine(p, c) * 1.3 / 1.25, tr: -1 })))));
+  const matrix = res.map(row => row.map(x => x ? x.t : null));
+  const j = Core.pickBest(matrix, crit);
+  const times = matrix.map(r => r[j]);
+  if (Core.score(times, crit) === Infinity) return null;
+  return { station: stations[j], point: { lat: stations[j].lat, lng: stations[j].lng }, times, dists: null, details: res.map(r => trLabel(r[j])) };
+}
+
+async function solveTransit(crit) {
+  const pts = people, time = depTime();
+  const base = crit === 'fair' ? Core.minEnclosingCircle(pts) : Core.geometricMedian(pts);
+  const spread = Math.max(400, ...pts.map(p => Core.haversine(base, p)));
+  let best = null, center = base, radius = spread * 0.6;
+  for (let pass = 0; pass < 2; pass++) {
+    const cands = Core.grid(center, radius, pass ? 3 : 5);
+    cands.push(center);
+    if (pass === 0) cands.push(Core.geometricMedian(pts), Core.minEnclosingCircle(pts));
+    // Si le service échoue pour une personne, on estime son trajet à pied plutôt que de tout abandonner
+    const res = await Promise.all(pts.map(p => transitFrom(p, cands, time).catch(() => null).then(row =>
+      row && row.some(Boolean) ? row : cands.map(c => ({ t: Core.haversine(p, c) * 1.3 / 1.25, tr: -1 })))));
+    const matrix = res.map(row => row.map(x => x ? x.t : null));
+    const j = Core.pickBest(matrix, crit);
+    const times = matrix.map(r => r[j]);
+    const sc = Core.score(times, crit);
+    if (sc === Infinity) { if (pass === 0) throw new Error('Aucun trajet'); break; }
+    if (!best || sc < best.s) best = { s: sc, point: cands[j], times, dists: null, details: res.map(r => trLabel(r[j])) };
+    center = cands[j]; radius /= 3;
+  }
+  // En transports, on propose de se retrouver à la gare ou station la plus pratique, le point exact reste en comparaison
+  if (best) {
+    try {
+      const st = await bestStation(best, crit, time, spread);
+      if (st) return Object.assign(st, { exact: best });
+    } catch (e) { }
+  }
+  return best;
+}
+
+function solveGeo(crit) {
+  const point = crit === 'fair' ? Core.minEnclosingCircle(people) : Core.geometricMedian(people);
+  return { point, dists: people.map(p => Core.haversine(point, p)), times: null };
+}
+
+// Bars, restaurants et cafés autour du point, depuis OpenStreetMap.
+// Plusieurs serveurs Overpass sont essayés l'un après l'autre, puis Photon en dernier recours.
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.vk.com/osm/tools/overpass/api/interpreter', 'https://ovp.dresel.systems/api/interpreter'];
+async function fetchTimeout(url, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { signal: ctl.signal }); } finally { clearTimeout(t); }
+}
+async function overpass(q) {
+  let last = 'aucun serveur';
+  for (const u of OVERPASS) {
+    try {
+      const r = await fetchTimeout(u + '?data=' + encodeURIComponent(q), 12000);
+      if (!r.ok) { last = 'HTTP ' + r.status; continue; }
+      const j = await r.json();
+      if (j && Array.isArray(j.elements)) return j;
+    } catch (e) { last = e.name === 'AbortError' ? 'délai dépassé' : 'connexion refusée'; }
+  }
+  throw new Error(last);
+}
+const KINDS = { bar: 'Bar', pub: 'Pub', biergarten: 'Bar', restaurant: 'Restaurant', cafe: 'Café' };
+const KIND_ICON = { Bar: 'local_bar', Pub: 'sports_bar', Restaurant: 'restaurant', Café: 'local_cafe' };
+const CUISINE = { french: 'française', italian: 'italienne', pizza: 'pizza', japanese: 'japonaise', sushi: 'sushi', chinese: 'chinoise', indian: 'indienne', thai: 'thaï', vietnamese: 'vietnamienne', lebanese: 'libanaise', burger: 'burgers', mexican: 'mexicaine', korean: 'coréenne', greek: 'grecque', spanish: 'espagnole', regional: 'régionale', seafood: 'fruits de mer', vegetarian: 'végétarienne', vegan: 'vegan', crepe: 'crêpes', brasserie: 'brasserie', kebab: 'kebab', american: 'américaine', moroccan: 'marocaine', african: 'africaine', asian: 'asiatique', coffee_shop: 'coffee shop', tea: 'salon de thé', wine: 'bar à vin', cocktail: 'cocktails', beer: 'bières' };
+const cuisine = c => (c || '').split(';').slice(0, 2).map(x => CUISINE[x.trim()] || x.trim().replace(/_/g, ' ')).filter(Boolean).join(', ');
+const ckeys = c => (c || '').toLowerCase().split(/[;,]/).map(x => x.trim()).filter(Boolean);
+// Description lisible du type d'établissement : « Restaurant chinois », « Pizzeria », « Bar à cocktails »…
+const TYPE_LABEL = {
+  french: 'Restaurant français', italian: 'Restaurant italien', pizza: 'Pizzeria', japanese: 'Restaurant japonais', sushi: 'Restaurant de sushis',
+  ramen: 'Bar à ramen', chinese: 'Restaurant chinois', indian: 'Restaurant indien', pakistani: 'Restaurant pakistanais', thai: 'Restaurant thaïlandais',
+  vietnamese: 'Restaurant vietnamien', cambodian: 'Restaurant cambodgien', korean: 'Restaurant coréen', asian: 'Restaurant asiatique',
+  lebanese: 'Restaurant libanais', turkish: 'Restaurant turc', greek: 'Restaurant grec', moroccan: 'Restaurant marocain', north_african: 'Restaurant maghrébin',
+  african: 'Restaurant africain', ethiopian: 'Restaurant éthiopien', senegalese: 'Restaurant sénégalais', spanish: 'Restaurant espagnol', tapas: 'Bar à tapas',
+  portuguese: 'Restaurant portugais', mexican: 'Restaurant mexicain', peruvian: 'Restaurant péruvien', brazilian: 'Restaurant brésilien', american: 'Restaurant américain',
+  burger: 'Burgers', hamburger: 'Burgers', steak_house: 'Steakhouse', steak: 'Steakhouse', barbecue: 'Barbecue', regional: 'Cuisine régionale',
+  seafood: 'Fruits de mer', fish: 'Restaurant de poisson', vegetarian: 'Restaurant végétarien', vegan: 'Restaurant vegan', crepe: 'Crêperie', crepes: 'Crêperie',
+  brasserie: 'Brasserie', bistro: 'Bistrot', kebab: 'Kebab', sandwich: 'Sandwicherie', bagel: 'Bagels', salad: 'Bar à salades', poke: 'Poké bowls',
+  georgian: 'Restaurant géorgien', russian: 'Restaurant russe', polish: 'Restaurant polonais', german: 'Restaurant allemand', israeli: 'Restaurant israélien',
+  middle_eastern: 'Restaurant oriental', mediterranean: 'Restaurant méditerranéen', fusion: 'Cuisine fusion', international: 'Cuisine du monde',
+  breakfast: 'Petit-déjeuner et brunch', brunch: 'Brunch', coffee_shop: 'Coffee shop', coffee: 'Coffee shop', tea: 'Salon de thé', tea_house: 'Salon de thé',
+  ice_cream: 'Glacier', cake: 'Pâtisserie', pastry: 'Pâtisserie', bakery: 'Boulangerie-café', wine: 'Bar à vin', wine_bar: 'Bar à vin', cocktail: 'Bar à cocktails',
+  cocktail_bar: 'Bar à cocktails', beer: 'Bar à bières', craft_beer: 'Bar à bières', pub: 'Pub', irish: 'Pub irlandais', sports_bar: 'Bar sportif', lounge: 'Bar lounge',
+  night_club: 'Bar de nuit', hookah: 'Bar à chicha', shisha: 'Bar à chicha', karaoke: 'Bar karaoké'
+};
+const VENUE_ICON = { pizza: 'local_pizza', ramen: 'ramen_dining', sushi: 'set_meal', japanese: 'set_meal', burger: 'lunch_dining', hamburger: 'lunch_dining', kebab: 'kebab_dining',
+  seafood: 'set_meal', fish: 'set_meal', ice_cream: 'icecream', cake: 'cake', pastry: 'cake', bakery: 'bakery_dining', breakfast: 'brunch_dining', brunch: 'brunch_dining',
+  coffee_shop: 'local_cafe', coffee: 'local_cafe', tea: 'emoji_food_beverage', tea_house: 'emoji_food_beverage', wine: 'wine_bar', wine_bar: 'wine_bar', beer: 'sports_bar', craft_beer: 'sports_bar',
+  cocktail: 'local_bar', cocktail_bar: 'local_bar', vegan: 'eco', vegetarian: 'eco', crepe: 'bakery_dining', crepes: 'bakery_dining', sandwich: 'lunch_dining', steak_house: 'outdoor_grill', barbecue: 'outdoor_grill' };
+const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
+function describe(v) {
+  const ks = (v.ckeys || []).filter(k => TYPE_LABEL[k]);
+  if (!ks.length) return v.kind === 'Restaurant' && v.cuisine ? 'Restaurant · ' + v.cuisine : v.kind;
+  let main = TYPE_LABEL[ks[0]];
+  // Un bar ou un café qui sert à manger garde son type en tête : « Bar · cuisine japonaise »
+  if (v.kind !== 'Restaurant' && /^Restaurant/.test(main)) main = v.kind + ' · cuisine ' + main.replace(/^Restaurant (de )?/, '');
+  const extra = ks[1] ? TYPE_LABEL[ks[1]] : '';
+  return extra ? `${main}, ${lower(extra.replace(/^Restaurant /, ''))}` : main;
+}
+const iconOf = v => (v.ckeys || []).map(k => VENUE_ICON[k]).find(Boolean) || KIND_ICON[v.kind] || 'storefront';
+const venue = (pt, t, lat, lng) => ({
+  name: t.name, kind: KINDS[t.amenity], lat, lng, d: Core.haversine(pt, { lat, lng }),
+  cuisine: cuisine(t.cuisine), ckeys: ckeys(t.cuisine).concat(t.amenity === 'pub' ? ['pub'] : []), hours: t.opening_hours || '', web: t.website || t['contact:website'] || '',
+  addr: [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), terrace: t.outdoor_seating === 'yes'
+});
+async function venuesOverpass(pt) {
+  const q = `[out:json][timeout:15];nwr["amenity"~"^(cafe|bar|pub|biergarten|restaurant)$"]["name"](around:500,${pt.lat.toFixed(6)},${pt.lng.toFixed(6)});out tags center 200;`;
+  const j = await overpass(q);
+  return j.elements.map(e => { const ll = e.center || e; return venue(pt, e.tags, ll.lat, ll.lon); });
+}
+// Secours : Photon renvoie les lieux d'un type donné les plus proches du point
+async function venuesPhoton(pt) {
+  const lists = await Promise.all(['restaurant', 'bar', 'pub', 'cafe'].map(k =>
+    fetchTimeout(`https://photon.komoot.io/reverse?lat=${pt.lat}&lon=${pt.lng}&radius=0.5&limit=30&lang=fr&osm_tag=amenity:${k}`, 10000)
+      .then(r => r.json()).then(j => (j.features || []).filter(f => f.properties.name).map(f => venue(pt,
+        { name: f.properties.name, amenity: k, 'addr:housenumber': f.properties.housenumber, 'addr:street': f.properties.street },
+        f.geometry.coordinates[1], f.geometry.coordinates[0]))).catch(() => [])));
+  const all = lists.flat();
+  if (!all.length) throw new Error('aucun lieu trouvé');
+  return all;
+}
+async function venuesNear(pt) {
+  let list;
+  try { list = await venuesOverpass(pt); } catch (e) { list = await venuesPhoton(pt); }
+  const seen = new Set();
+  return list.filter(v => v.kind && v.d <= 520).filter(v => { const k = v.name + '|' + v.kind; if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => a.d - b.d);
+}
+
+// Notes Google (Places API New, via la clé Google de l'utilisateur). OpenStreetMap n'a pas de notes.
+const gKind = t => /bar$|pub|night_club|lounge/.test(t || '') ? (t === 'pub' ? 'Pub' : 'Bar') : /cafe|coffee|tea|bakery|ice_cream|dessert|confectionery/.test(t || '') ? 'Café' : 'Restaurant';
+const gKey = t => { const k = (t || '').replace(/_restaurant$|_shop$/, ''); return k === 'restaurant' || k === 'bar' || k === 'cafe' ? '' : ({ hamburger: 'burger', ice_cream: 'ice_cream', middle_eastern: 'middle_eastern', steak_house: 'steak_house', coffee: 'coffee_shop', tea_house: 'tea_house', wine: 'wine_bar' }[k] || k); };
+const PRICE = { INEXPENSIVE: '€', MODERATE: '€€', EXPENSIVE: '€€€', VERY_EXPENSIVE: '€€€€' };
+const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(le|la|les|l'|au|aux|bar|cafe|restaurant)\s+/g, '').replace(/[^a-z0-9]/g, '');
+async function googleRatings(pt) {
+  const key = getKey();
+  if (!key) throw new Error('nokey');
+  await loadGoogle(key);
+  const { Place, SearchNearbyRankPreference } = await google.maps.importLibrary('places');
+  const types = [['restaurant'], ['bar', 'pub', 'wine_bar'], ['cafe', 'coffee_shop']];
+  const res = await Promise.all(types.map(t => Place.searchNearby({
+    fields: ['displayName', 'location', 'rating', 'userRatingCount', 'priceLevel', 'googleMapsURI', 'primaryType'],
+    locationRestriction: { center: { lat: pt.lat, lng: pt.lng }, radius: 500 },
+    includedPrimaryTypes: t, maxResultCount: 20, rankPreference: SearchNearbyRankPreference.DISTANCE, language: 'fr'
+  })));
+  return res.flatMap(x => x.places || []).map(p => ({
+    name: p.displayName, lat: p.location.lat(), lng: p.location.lng(), rating: p.rating, count: p.userRatingCount,
+    price: PRICE[p.priceLevel] || '', url: p.googleMapsURI, kind: gKind(p.primaryType), gkey: gKey(p.primaryType)
+  }));
+}
+// Associe chaque note Google au lieu OpenStreetMap correspondant (même nom, à moins de 80 m) ou l'ajoute
+function mergeRatings(pt, venues, gs) {
+  gs.forEach(g => {
+    const n = norm(g.name);
+    const v = venues.find(v => Core.haversine(v, g) < 80 && (norm(v.name) === n || (n.length > 3 && (norm(v.name).includes(n) || n.includes(norm(v.name))))));
+    if (v) {
+      Object.assign(v, { rating: g.rating, count: g.count, price: g.price, gurl: g.url });
+      // Google complète le type quand OpenStreetMap ne le connaît pas
+      if (g.gkey && !(v.ckeys || []).some(k => TYPE_LABEL[k])) v.ckeys = [g.gkey].concat(v.ckeys || []);
+    }
+    else venues.push({ name: g.name, kind: g.kind, lat: g.lat, lng: g.lng, d: Core.haversine(pt, g), cuisine: '', ckeys: g.gkey ? [g.gkey] : [], hours: '', web: '', addr: '', rating: g.rating, count: g.count, price: g.price, gurl: g.url });
+  });
+  return venues.sort((a, b) => a.d - b.d);
+}
+const stars = r => { const f = Math.round(r); return '★'.repeat(f) + '☆'.repeat(5 - f); };
+
+// Temps de trajet de chacun vers un lieu précis (pour « Choisir ce lieu »)
+async function evalPoint(mode, pt) {
+  if (mode === 'transit') {
+    const rows = await Promise.all(people.map(p => transitFrom(p, [pt], depTime()).catch(() => null)));
+    const xs = rows.map((r, i) => r && r[0] ? r[0] : { t: Core.haversine(people[i], pt) * 1.3 / 1.25, tr: -1 });
+    return { times: xs.map(x => x.t), dists: null, details: xs.map(trLabel) };
+  }
+  if (mode !== 'geo') {
+    try { const t = await table(mode, people, [pt]); if (t.dur.every(r => r[0] != null)) return { times: t.dur.map(r => r[0]), dists: t.dist ? t.dist.map(r => r[0]) : null }; } catch (e) { }
+  }
+  return { times: null, dists: people.map(p => Core.haversine(p, pt)) };
+}
+
+$('go').addEventListener('click', async () => {
+  if (people.length < 2) { $('res').innerHTML = '<p class="err">Ajoutez au moins 2 personnes.</p>'; return; }
+  const mode = $('mode').value, crit = $('crit').value;
+  $('go').disabled = true; $('golbl').textContent = 'Calcul en cours…';
+  clearResult();
+  let r, note = '';
+  try {
+    if (mode === 'geo') r = solveGeo(crit);
+    else {
+      try { r = mode === 'transit' ? await solveTransit(crit) : await solveRouted(mode, crit); }
+      catch (e) { r = solveGeo(crit); note = mode === 'transit' ? 'Le service de transports en commun n\'a pas répondu ou ne couvre pas cette zone, le point est calculé à vol d\'oiseau.' : 'Le calcul d\'itinéraires n\'a pas répondu, le point est calculé à vol d\'oiseau.'; }
+    }
+    showResult(r, crit, note, mode);
+  } finally { $('go').disabled = false; $('golbl').textContent = 'Trouver le point de rendez-vous'; }
+});
+
+// ---------- Itinéraires détaillés ----------
+const hhmm = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const MODE_ICON = { WALK: 'directions_walk', BIKE: 'directions_bike', CAR: 'directions_car', BUS: 'directions_bus', COACH: 'directions_bus', TRAM: 'tram', SUBWAY: 'subway', METRO: 'subway', FERRY: 'directions_boat', FUNICULAR: 'funicular', AERIAL_LIFT: 'airline_seat_recline_normal', CABLE_CAR: 'tram' };
+const MODE_NAME = { BUS: 'Bus', COACH: 'Car', TRAM: 'Tram', SUBWAY: 'Métro', METRO: 'Métro', FERRY: 'Bateau', FUNICULAR: 'Funiculaire', RAIL: 'Train', HIGHSPEED_RAIL: 'TGV', LONG_DISTANCE: 'Train', NIGHT_RAIL: 'Train de nuit', REGIONAL_FAST_RAIL: 'Train', REGIONAL_RAIL: 'TER', SUBURBAN: 'RER / Transilien', CABLE_CAR: 'Téléphérique', AERIAL_LIFT: 'Téléphérique' };
+const icon = m => MODE_ICON[m] || (/RAIL|SUBURBAN|LONG_DISTANCE/.test(m) ? 'train' : 'directions_transit');
+const color = c => /^[0-9a-f]{6}$/i.test(c || '') ? '#' + c : null;
+
+async function transitRoute(p, pt) {
+  const u = `https://api.transitous.org/api/v6/plan?fromPlace=${p.lat.toFixed(6)},${p.lng.toFixed(6)}&toPlace=${pt.lat.toFixed(6)},${pt.lng.toFixed(6)}&time=${encodeURIComponent(depTime())}&numItineraries=3&language=fr`;
+  const r = await net(u);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  const all = (j.itineraries || []).concat((j.direct || []).filter(d => d.legs.every(l => l.mode === 'WALK')));
+  if (!all.length) throw new Error('Aucun itinéraire');
+  // Celui qui arrive le plus tôt, à durée égale le moins de correspondances
+  const it = all.sort((a, b) => (new Date(a.endTime) - new Date(b.endTime)) || (a.transfers - b.transfers))[0];
+  return {
+    duration: it.duration, start: it.startTime, end: it.endTime,
+    legs: it.legs.map(l => ({
+      mode: l.mode, transit: l.mode !== 'WALK' && l.mode !== 'BIKE' && l.mode !== 'CAR',
+      line: l.routeShortName || l.displayName || l.tripShortName || '', color: color(l.routeColor), text: color(l.routeTextColor) || '#fff',
+      headsign: l.headsign || '', from: l.from && l.from.name, to: l.to && l.to.name, start: l.startTime, end: l.endTime,
+      duration: l.duration, distance: l.distance, stops: (l.intermediateStops || []).length,
+      geom: l.legGeometry ? Core.decodePolyline(l.legGeometry.points, l.legGeometry.precision) : []
+    }))
+  };
+}
+
+const TURN = { left: 'à gauche', right: 'à droite', 'slight left': 'légèrement à gauche', 'slight right': 'légèrement à droite', 'sharp left': 'franchement à gauche', 'sharp right': 'franchement à droite', straight: 'tout droit', uturn: 'faire demi-tour' };
+function stepText(st) {
+  const m = st.maneuver, road = st.name ? ` sur ${st.name}` : '', turn = TURN[m.modifier] || '';
+  switch (m.type) {
+    case 'depart': return `Partir${road}`;
+    case 'arrive': return 'Arrivée au point de rendez-vous';
+    case 'roundabout': case 'rotary': return `Au rond-point, prendre la ${m.exit || 1}${m.exit === 1 ? 're' : 'e'} sortie${road}`;
+    case 'continue': case 'new name': return `Continuer${road}`;
+    case 'merge': return `S'insérer${road}`;
+    case 'fork': return `À la fourche, rester ${turn || 'tout droit'}${road}`;
+    case 'end of road': return `Au bout de la route, tourner ${turn}${road}`;
+    default: return m.modifier === 'uturn' ? `Faire demi-tour${road}` : m.modifier === 'straight' ? `Continuer tout droit${road}` : `Tourner ${turn}${road}`;
+  }
+}
+async function streetRoute(mode, p, pt) {
+  const r = await net(`${OSRM[mode]}/route/v1/driving/${p.lng.toFixed(6)},${p.lat.toFixed(6)};${pt.lng.toFixed(6)},${pt.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`);
+  const j = await r.json();
+  if (j.code !== 'Ok' || !j.routes.length) throw new Error(j.code);
+  const rt = j.routes[0];
+  // Fusionne les étapes très courtes sans nom pour garder une liste lisible
+  const steps = rt.legs[0].steps.filter((st, k, a) => k === 0 || k === a.length - 1 || st.distance > 15 || st.name);
+  return {
+    duration: rt.duration, distance: rt.distance, geom: rt.geometry.coordinates.map(c => [c[1], c[0]]),
+    steps: steps.map(st => ({ text: stepText(st), distance: st.distance }))
+  };
+}
+
+const GMODE = { transit: 'transit', foot: 'walking', bike: 'bicycling', car: 'driving', geo: 'walking' };
+async function showRoutes(pt, mode, straight) {
+  const el = $('routes'), box = () => $('routes');
+  if (mode === 'geo') { box().innerHTML = '<p class="hint">Choisissez un mode de déplacement (transports, à pied, vélo ou voiture) pour obtenir l\'itinéraire de chacun.</p>'; return; }
+  routeLayer.clearLayers();
+  // En transports, si aucun itinéraire n'est trouvé (point trop proche, zone non couverte), on propose la marche
+  const walkAsLegs = w => ({ duration: w.duration, start: new Date(depTime()).toISOString(), end: new Date(+new Date(depTime()) + w.duration * 1000).toISOString(), walkOnly: true,
+    legs: [{ mode: 'WALK', transit: false, duration: w.duration, distance: w.distance, to: 'END', geom: w.geom }] });
+  const one = p => mode === 'transit'
+    ? transitRoute(p, pt).catch(() => streetRoute('foot', p, pt).then(walkAsLegs))
+    : streetRoute(mode, p, pt);
+  const results = await Promise.all(people.map(p => one(p).catch(() => null)));
+  if (box() !== el) return; // un autre calcul a remplacé celui-ci
+  const bounds = [[pt.lat, pt.lng]];
+  results.forEach((res, i) => {
+    if (!res) return;
+    const c = COLORS[i % COLORS.length], p = people[i];
+    straight[i].setStyle({ opacity: 0 });
+    if (res.legs) res.legs.forEach(l => {
+      if (!l.geom.length) return;
+      l.geom.forEach(g => bounds.push(g));
+      if (l.transit) { L.polyline(l.geom, { color: '#fff', weight: 8, opacity: .9 }).addTo(routeLayer); L.polyline(l.geom, { color: l.color || c, weight: 5 }).addTo(routeLayer); }
+      else L.polyline(l.geom, { color: c, weight: 4, dashArray: '1 8', lineCap: 'round' }).addTo(routeLayer);
+    });
+    else { L.polyline(res.geom, { color: '#fff', weight: 8, opacity: .9 }).addTo(routeLayer); L.polyline(res.geom, { color: c, weight: 5 }).addTo(routeLayer); res.geom.forEach(g => bounds.push(g)); }
+  });
+  fit(bounds);
+  setTimeout(openMine, 0);
+  box().innerHTML = people.map((p, i) => {
+    const res = results[i], c = COLORS[i % COLORS.length];
+    const gdir = `<a class="gdir" href="https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${pt.lat},${pt.lng}&travelmode=${GMODE[mode]}" target="_blank" rel="noopener"><span class="ms">open_in_new</span>Voir aussi dans Google Maps</a>`;
+    const head = (meta, extra) => `<summary><span class="av" style="background:${c}">${initial(p.name)}</span><span><b style="font-weight:500">${esc(p.name)}</b>${res && res.walkOnly ? '<small class="hint" style="display:block">Pas de transport utile, trajet à pied</small>' : ''}${extra || ''}</span><span>${meta}</span><span class="ms chev">expand_more</span></summary>`;
+    if (!res) return `<details class="it">${head('<small class="hint">indisponible</small>')}<p class="hint">Le service d'itinéraires n'a pas répondu pour cette personne, il est peut-être saturé.</p><button class="chip" data-retry style="margin:0 0 8px 12px"><span class="ms">refresh</span>Réessayer</button>${gdir}</details>`;
+    if (res.legs) {
+      const summary = '<div class="legs">' + res.legs.filter(l => l.transit || l.duration > 60).map(l => l.transit
+        ? `<span class="ms">${icon(l.mode)}</span><span class="line" style="background:${l.color || '#5f6368'};color:${l.text}">${esc(l.line || MODE_NAME[l.mode] || '')}</span>`
+        : `<span class="ms">directions_walk</span>`).join('<span class="ms" style="font-size:14px">chevron_right</span>') + '</div>';
+      const steps = res.legs.map(l => l.transit
+        ? `<li class="tr" style="--c:${l.color || c}"><span class="t">${hhmm(l.start)} · ${esc(l.from || '')}</span>
+             <small><span class="line" style="background:${l.color || '#5f6368'};color:${l.text}">${esc(l.line || '')}</span> ${esc(MODE_NAME[l.mode] || 'Transport')}${l.headsign ? ' direction ' + esc(l.headsign) : ''}</small>
+             <small>${l.stops + 1} arrêt${l.stops ? 's' : ''} · ${fmtT(l.duration)} · descendre à <b>${esc(l.to || '')}</b> (${hhmm(l.end)})</small></li>`
+        : `<li><span class="t">Marcher ${fmtT(l.duration)}</span><small>${l.distance ? fmtD(l.distance) + ' · ' : ''}jusqu'à ${l.to && l.to !== 'END' ? esc(l.to) : 'le point de rendez-vous'}</small></li>`).join('');
+      return `<details class="it" data-i="${i}">${head(`${hhmm(res.start)} → ${hhmm(res.end)}<br><small class="hint">${fmtT(res.duration)}</small>`, summary)}
+        <ol class="steps"><li><span class="t">${hhmm(res.start)} · Départ</span><small>${esc(p.addr || 'Position de départ')}</small></li>${steps}<li><span class="t">${hhmm(res.end)} · Arrivée</span><small>Point de rendez-vous</small></li></ol>${gdir}</details>`;
+    }
+    return `<details class="it" data-i="${i}">${head(`${fmtT(res.duration)}<br><small class="hint">${fmtD(res.distance)}</small>`)}
+      <ol class="steps">${res.steps.map(st => `<li><span class="t">${esc(st.text)}</span>${st.distance > 0 ? `<small>${fmtD(st.distance)}</small>` : ''}</li>`).join('')}</ol>${gdir}</details>`;
+  }).join('') + (mode === 'transit' ? '<p class="hint">Horaires théoriques ou en temps réel selon le réseau, calculés pour l\'heure de départ choisie.</p>' : '');
+}
+
+async function showResult(r, crit, note, mode) {
+  const pt = r.point, lat = pt.lat.toFixed(6), lng = pt.lng.toFixed(6);
+  const vals = r.times || r.dists, max = Math.max(...vals);
+  const label = v => r.times ? fmtT(v) : fmtD(v);
+  const gm = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  const worst = a => Math.max(...a), total = a => a.reduce((x, y) => x + y, 0);
+  let compare = '';
+  if (r.station && r.exact) {
+    const dMax = worst(r.times) - worst(r.exact.times), dSum = total(r.times) - total(r.exact.times);
+    const diff = v => Math.abs(v) < 60 ? 'autant' : (v > 0 ? fmtT(v) + ' de plus' : fmtT(-v) + ' de moins');
+    compare = `<div class="cmp"><span class="ms">compare_arrows</span><span>Par rapport au point exact (à ${fmtD(Core.haversine(r.point, r.exact.point))}) : trajet le plus long <b>${diff(dMax)}</b>, temps total de tout le groupe <b>${diff(dSum)}</b>. <button class="lnk" id="swap">Voir le point exact</button></span></div>`;
+  } else if (r.back) {
+    const bt = r.back.times || r.back.dists, vt = r.times || r.dists, lab = v => (r.times ? fmtT(v) : fmtD(v));
+    const dMax = worst(vt) - worst(bt);
+    compare = `<div class="cmp"><span class="ms">${iconOf(r.venue)}</span><span>Par rapport au point calculé (à ${fmtD(Core.haversine(r.point, r.back.point))}) : trajet le plus long <b>${Math.abs(dMax) < (r.times ? 60 : 20) ? 'identique' : (dMax > 0 ? lab(dMax) + ' de plus' : lab(-dMax) + ' de moins')}</b>. <button class="lnk" id="back">Revenir au point calculé</button></span></div>`;
+  } else if (r.exact === undefined && r.alt) {
+    compare = `<div class="cmp"><span class="ms">train</span><span>Le point exact n'est pas une station. <button class="lnk" id="swap">Revenir à ${esc(r.alt.station.name)}</button></span></div>`;
+  }
+  $('res').innerHTML = `
+    <div class="place"><h3 id="paddr">${r.venue ? esc(r.venue.name) : r.station ? esc(r.station.name) : 'Recherche de l\'adresse…'}</h3>
+      <div class="sub">${r.venue ? `<span class="ms" style="font-size:16px;vertical-align:-3px">${iconOf(r.venue)}</span> ${esc(describe(r.venue))} · ` : r.station ? '<span class="ms" style="font-size:16px;vertical-align:-3px">train</span> Gare ou station · ' : 'Point de rendez-vous · '}<span id="psub">${lat}, ${lng}</span></div>
+      <div class="acts">
+        <a class="act pri" href="${gm}" target="_blank" rel="noopener"><span class="ms">directions</span>Ouvrir dans Maps</a>
+        <button class="act" id="copy"><span class="ms">content_copy</span><span id="copylbl">Copier</span></button>
+        <button class="act" id="zoomto"><span class="ms">center_focus_strong</span>Centrer</button>
+      </div></div>
+    ${compare}
+    ${note ? `<p class="err">${note}</p>` : ''}
+    <h2 style="margin-top:14px">Trajet de chacun</h2>
+    ${people.map((p, i) => `<div class="bar"><span class="av" style="background:${COLORS[i % COLORS.length]}">${initial(p.name)}</span><span>${esc(p.name)}</span><span><i style="width:${Math.max(3, vals[i] / max * 100)}%;background:${COLORS[i % COLORS.length]}"></i></span><span>${label(vals[i])}${r.times && r.dists ? ' · ' + fmtD(r.dists[i]) : ''}${r.details ? ' · ' + r.details[i] : ''}</span></div>`).join('')}
+    <p class="hint">Écart entre le trajet le plus long et le plus court : ${label(max - Math.min(...vals))}.</p>
+    <h2 style="margin-top:14px">Itinéraire de chacun</h2><div id="routes"><p class="hint">Calcul des itinéraires…</p></div>
+    <h2 style="margin-top:14px">Bars et restaurants à proximité</h2>
+    <div class="chips" id="vrad" role="group" aria-label="Périmètre">${[150, 300, 500].map(v => `<button class="chip" data-rad="${v}" aria-pressed="${v === 300}">${v} m</button>`).join('')}</div>
+    <div class="chips" id="vkind" role="group" aria-label="Type de lieu">${[['all', 'Tout', 'storefront'], ['Bar', 'Bars', 'local_bar'], ['Restaurant', 'Restaurants', 'restaurant'], ['Café', 'Cafés', 'local_cafe']].map(([k, l, ic]) => `<button class="chip" data-vk="${k}" aria-pressed="${k === 'all'}"><span class="ms">${ic}</span>${l}</button>`).join('')}</div>
+    <div class="chips" id="vsort" role="group" aria-label="Tri"><button class="chip" data-sort="d" aria-pressed="true"><span class="ms">near_me</span>Plus proches</button><button class="chip" data-sort="r" aria-pressed="false"><span class="ms">star</span>Mieux notés</button></div>
+    <p class="hint" id="vnote"></p>
+    <ul class="places" id="places"><li class="hint">Recherche des bars et restaurants…</li></ul>`;
+  $('zoomto').onclick = () => map.setView([pt.lat, pt.lng], 17);
+  const star = L.marker([pt.lat, pt.lng], { icon: starIcon, zIndexOffset: 1000 }).addTo(resLayer);
+  star.bindTooltip(r.venue ? esc(r.venue.name) : r.station ? esc(r.station.name) : 'Point de rendez-vous', { direction: 'top', offset: [0, -40], permanent: true });
+  if (r.exact || r.alt) {
+    const op = r.exact ? r.exact.point : r.alt.point;
+    L.circleMarker([op.lat, op.lng], { radius: 7, color: '#5f6368', fillColor: '#fff', fillOpacity: 1, weight: 3 }).bindTooltip(r.exact ? 'Point exact calculé' : esc(r.alt.station.name)).addTo(resLayer);
+  }
+  if ($('back')) $('back').onclick = () => { clearResult(); showResult(r.back, crit, note, mode); };
+  if ($('swap')) $('swap').onclick = () => {
+    clearResult();
+    if (r.exact) showResult(Object.assign({}, r.exact, { alt: r, exact: undefined }), crit, note, mode);
+    else showResult(r.alt, crit, note, mode);
+  };
+  const straight = people.map((p, i) => L.polyline([[p.lat, p.lng], [pt.lat, pt.lng]], { color: COLORS[i % COLORS.length], weight: 3, dashArray: '6 6', opacity: .8 }).addTo(resLayer));
+  showRoutes(pt, mode, straight);
+  $('routes').addEventListener('click', e => { if (e.target.closest('[data-retry]')) { $('routes').innerHTML = '<p class="hint">Nouveau calcul des itinéraires…</p>'; straight.forEach(l => l.setStyle({ opacity: .8 })); showRoutes(pt, mode, straight); } });
+  fit(people.map(p => [p.lat, p.lng]).concat([[pt.lat, pt.lng]]));
+
+  const addr = await reverse(pt.lat, pt.lng);
+  if (!$('paddr')) return;
+  if (r.station || r.venue) $('psub').textContent = (r.venue && r.venue.addr) || addr || `${lat}, ${lng}`;
+  else $('paddr').textContent = addr || 'Adresse inconnue';
+  const named = r.venue || r.station;
+  const where = named ? `${named.name}${addr ? ' (' + addr + ')' : ''}` : addr;
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(`Rendez-vous : ${where} ${gm}`); $('copylbl').textContent = 'Copié'; }
+    catch (e) { $('copylbl').textContent = 'Copie impossible'; }
+  };
+  // Liste filtrable de bars et restaurants, avec choix du lieu
+  let venues = null, rad = 300, vk = 'all', sort = 'd';
+  const vLayer = L.layerGroup().addTo(resLayer);
+  const vIcon = v => L.divIcon({ className: '', html: `<div class="vpin"><span class="ms">${iconOf(v)}</span></div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+  const drawVenues = () => {
+    if (!$('places')) return;
+    vLayer.clearLayers();
+    const list = venues.filter(v => v.d <= rad && (vk === 'all' || v.kind === vk || (vk === 'Bar' && v.kind === 'Pub')))
+      .sort((a, b) => sort === 'r' ? ((b.rating || 0) - (a.rating || 0)) || ((b.count || 0) - (a.count || 0)) : a.d - b.d).slice(0, 15);
+    $('places').innerHTML = list.length ? list.map((v, k) => `<li data-v="${k}">
+        <span class="ms">${iconOf(v)}</span>
+        <span style="flex:1"><b>${esc(v.name)}</b>
+          ${v.rating ? `<small class="rate"><b>${String(v.rating.toFixed(1)).replace('.', ',')}</b> <span class="st" aria-label="${v.rating} sur 5">${stars(v.rating)}</span> (${(v.count || 0).toLocaleString('fr-FR')} avis)${v.price ? ' · ' + v.price : ''}</small>` : ''}
+          <small class="vtype">${esc(describe(v))}${v.terrace ? ' · terrasse' : ''}</small>
+          <small>${fmtD(v.d)}, ${Math.max(1, Math.round(v.d * 1.3 / 1.25 / 60))} min à pied</small>
+          ${v.hours ? `<small>Horaires : ${esc(v.hours.length > 70 ? v.hours.slice(0, 70) + '…' : v.hours)}</small>` : ''}
+          <span class="vact"><button class="lnk" data-pick="${k}">Choisir ce lieu</button>${v.web && /^https?:\/\//.test(v.web) ? ` · <a class="lnk" href="${esc(v.web)}" target="_blank" rel="noopener">Site web</a>` : ''} · <a class="lnk" href="${v.gurl && /^https:\/\//.test(v.gurl) ? esc(v.gurl) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.name + ' ' + v.lat.toFixed(5) + ',' + v.lng.toFixed(5))}`}" target="_blank" rel="noopener">Avis Google</a></span>
+        </span></li>`).join('') : `<li class="hint">Aucun lieu de ce type à moins de ${rad} m. Élargissez le périmètre.</li>`;
+    list.forEach((v, k) => L.marker([v.lat, v.lng], { icon: vIcon(v) }).bindTooltip(esc(v.name)).on('click', () => { const li = $('places').querySelector(`[data-v="${k}"]`); if (li) { li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); li.classList.add('hl'); setTimeout(() => li.classList.remove('hl'), 1500); } }).addTo(vLayer));
+    $('places').onclick = async e => {
+      const b = e.target.closest('[data-pick]'); if (!b) return;
+      const v = list[+b.dataset.pick];
+      b.textContent = 'Calcul…'; b.disabled = true;
+      const ev = await evalPoint(mode, v);
+      clearResult();
+      showResult(Object.assign(ev, { point: { lat: v.lat, lng: v.lng }, venue: v, back: r.back || r }), crit, '', mode);
+    };
+  };
+  $('vrad').onclick = e => { const b = e.target.closest('[data-rad]'); if (!b) return; rad = +b.dataset.rad; $('vrad').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (venues) drawVenues(); };
+  $('vkind').onclick = e => { const b = e.target.closest('[data-vk]'); if (!b) return; vk = b.dataset.vk; $('vkind').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (venues) drawVenues(); };
+  $('vsort').onclick = e => { const b = e.target.closest('[data-sort]'); if (!b) return; sort = b.dataset.sort; $('vsort').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (venues) drawVenues(); };
+  const loadRatings = async () => {
+    const note = $('vnote');
+    if (!getKey()) {
+      note.innerHTML = 'Pour afficher les notes des établissements, ajoutez votre clé Google. <button class="lnk" id="vkey">Ajouter ma clé</button>';
+      $('vkey').onclick = () => { $('gkey').hidden = false; $('gkey').scrollIntoView({ behavior: 'smooth' }); $('key').focus(); };
+      return;
+    }
+    note.textContent = 'Chargement des notes Google…';
+    try {
+      const gs = await googleRatings(pt);
+      if (!$('places')) return;
+      venues = mergeRatings(pt, venues || [], gs);
+      note.textContent = 'Notes et nombre d\'avis : Google.';
+      drawVenues();
+    } catch (e) {
+      if ($('vnote')) $('vnote').innerHTML = 'Notes Google indisponibles. Vérifiez que l\'API « Places API (New) » est activée pour votre clé dans <a class="lnk" href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>.';
+    }
+  };
+  window.onGoogleKey = () => { if ($('places') && venues) loadRatings(); };
+  const loadVenues = async () => {
+    try { venues = await venuesNear(pt); }
+    catch (e) { venues = null; }
+    if (!$('places')) return;
+    if (venues) { drawVenues(); loadRatings(); return; }
+    // Si OpenStreetMap ne répond pas, les lieux Google suffisent quand une clé est là
+    if (getKey()) { venues = []; await loadRatings(); if (venues.length) return; }
+    throw new Error('aucun service de lieux ne répond');
+  };
+  const loadVenuesSafe = async () => {
+    try { await loadVenues(); }
+    catch (e) {
+      if (!$('places')) return;
+      $('places').innerHTML = `<li class="hint" style="display:block">Les services de lieux ne répondent pas pour le moment (${esc(e.message)}). <button class="lnk" id="vretry">Réessayer</button></li>`;
+      $('vretry').onclick = () => { $('places').innerHTML = '<li class="hint">Nouvelle recherche…</li>'; loadVenuesSafe(); };
+    }
+  };
+  loadVenuesSafe();
+
+}
+
+
+// ---------- Groupe partagé : un lien, chacun ajoute son adresse ----------
+// Stockage gratuit et sans compte : jsonblob.com (un document JSON par groupe, supprimé après 75 jours sans visite)
+const BLOB = 'https://jsonblob.com/api/jsonBlob';
+const JH = { 'Content-Type': 'application/json', Accept: 'application/json' };
+let gid = null, lastJson = '', pushTimer = null, pushing = false, me = null;
+const groupFromHash = () => { const m = /^#g=([A-Za-z0-9-]{6,80})$/.exec(location.hash); return m ? m[1] : null; };
+const docOf = () => ({ app: 'rdv', v: 1, people: people.map(p => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, addr: p.addr || '' })), settings: { mode: $('mode').value, crit: $('crit').value }, updated: new Date().toISOString() });
+const shareUrl = () => location.href.split('#')[0] + '#g=' + gid;
+function syncState(t, err) { const el = $('syncst'); if (el) { el.textContent = t; el.classList.toggle('bad', !!err); } }
+
+async function getDoc() {
+  const r = await fetch(`${BLOB}/${gid}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  if (r.status === 404) throw new Error('introuvable');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function putDoc(doc) {
+  const r = await fetch(`${BLOB}/${gid}`, { method: 'PUT', headers: JH, body: JSON.stringify(doc) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+// Fusionne : mes changements récents gagnent, le reste vient du groupe
+function merge(remote) {
+  const mine = new Map(people.map(p => [p.id, p]));
+  const out = (remote.people || []).filter(p => !removed.has(p.id)).map(p => dirty.has(p.id) && mine.has(p.id) ? mine.get(p.id) : p);
+  people.forEach(p => { if (dirty.has(p.id) && !out.some(x => x.id === p.id)) out.push(p); });
+  return out;
+}
+async function push() {
+  if (!gid || pushing) return;
+  pushing = true; syncState('Enregistrement…');
+  try {
+    const remote = await getDoc();
+    people = merge(remote);
+    const doc = docOf();
+    await putDoc(doc);
+    dirty.clear(); removed.clear();
+    lastJson = JSON.stringify(doc.people);
+    syncState('Synchronisé avec le groupe');
+    if (!document.activeElement?.classList.contains('nm')) render();
+  } catch (e) { syncState('Pas de connexion au groupe, nouvel essai…', true); setTimeout(push, 5000); }
+  finally { pushing = false; }
+}
+function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(push, 500); }
+
+async function poll() {
+  if (!gid || pushing || dirty.size || removed.size || document.activeElement?.classList.contains('nm')) return;
+  try {
+    const doc = await getDoc();
+    const js = JSON.stringify(doc.people || []);
+    if (js === lastJson) return;
+    const before = lastJson; lastJson = js;
+    people = doc.people || [];
+    if (doc.settings) { if (doc.settings.mode) $('mode').value = doc.settings.mode; if (doc.settings.crit) $('crit').value = doc.settings.crit; syncChips(); $('when').hidden = $('mode').value !== 'transit'; showHint(); }
+    render();
+    syncState('Synchronisé avec le groupe');
+    if (before && $('res').innerHTML) $('res').insertAdjacentHTML('afterbegin', '<div class="cmp" id="changed"><span class="ms">group</span><span>Le groupe a changé. <button class="lnk" onclick="document.getElementById(\'go\').click()">Recalculer le point</button></span></div>');
+  } catch (e) { syncState(e.message === 'introuvable' ? 'Ce groupe n\'existe plus.' : 'Connexion au groupe perdue, nouvel essai…', true); }
+}
+
+async function createGroup() {
+  $('sharebtn').disabled = true;
+  try {
+    people.forEach(p => p.id = p.id || rid());
+    const r = await fetch(BLOB, { method: 'POST', headers: JH, body: JSON.stringify(docOf()) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const id = r.headers.get('X-jsonblob') || (r.headers.get('Location') || '').split('/').pop();
+    if (!id) throw new Error('identifiant manquant');
+    history.replaceState(null, '', '#g=' + id);
+    await joinGroup(id, true);
+  } catch (e) {
+    $('sharebox').hidden = false;
+    $('sharebox').innerHTML = `<p class="err">Impossible de créer le lien de partage (${esc(e.message)}). Réessayez dans un instant.</p>`;
+  } finally { $('sharebtn').disabled = false; }
+}
+
+async function joinGroup(id, created) {
+  gid = id;
+  if (!created) { dirty.clear(); removed.clear(); }
+  try { me = localStorage.getItem('rdv-me-' + gid); } catch (e) { }
+  if (!created) {
+    syncState('Chargement du groupe…');
+    try {
+      const doc = await getDoc();
+      people = doc.people || [];
+      if (doc.settings) { if (doc.settings.mode) $('mode').value = doc.settings.mode; if (doc.settings.crit) $('crit').value = doc.settings.crit; syncChips(); $('when').hidden = $('mode').value !== 'transit'; showHint(); }
+    } catch (e) { syncState(e.message === 'introuvable' ? 'Ce lien de groupe n\'existe plus ou a expiré.' : 'Impossible de charger le groupe. Vérifiez votre connexion.', true); }
+  }
+  lastJson = JSON.stringify(people.map(p => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, addr: p.addr || '' })));
+  drawShare();
+  render();
+  if (people.length) fit(people.map(p => [p.lat, p.lng]));
+  syncState('Synchronisé avec le groupe');
+  setInterval(poll, 6000);
+  // À l'ouverture du lien, on calcule tout de suite le point si le groupe est prêt
+  if (!created && people.length >= 2) $('go').click();
+}
+
+function drawShare() {
+  const box = $('sharebox');
+  box.hidden = false;
+  const url = shareUrl(), txt = encodeURIComponent('On se retrouve où ? Ajoute ton adresse sur Eureka : ' + url);
+  box.innerHTML = `
+    <div class="shead"><span class="ms">group</span><b>Groupe partagé</b><span id="syncst" class="sync"></span></div>
+    <div class="row" style="margin-top:8px"><input id="shareurl" readonly value="${esc(url)}" aria-label="Lien du groupe"><button class="chip" id="sharecopy" style="flex:0 0 auto"><span class="ms">content_copy</span>Copier</button></div>
+    <div class="acts" style="margin:10px 0 4px">
+      <a class="act" href="https://wa.me/?text=${txt}" target="_blank" rel="noopener"><span class="ms">chat</span>WhatsApp</a>
+      <a class="act" href="sms:?&body=${txt}"><span class="ms">sms</span>SMS</a>
+      <a class="act" href="mailto:?subject=${encodeURIComponent('Eureka : on se retrouve où ?')}&body=${txt}"><span class="ms">mail</span>E-mail</a>
+      ${navigator.share ? '<button class="act" id="sharenative"><span class="ms">share</span>Autre</button>' : ''}
+    </div>
+    <p class="hint">Chaque personne qui ouvre ce lien ajoute son adresse, puis tout le monde voit le point de rendez-vous et son itinéraire. Toute personne qui a le lien peut modifier le groupe.</p>
+    <div class="row" style="margin-top:8px;align-items:center"><label for="mesel" style="flex:0 0 auto;margin:0">Vous êtes</label>
+      <select id="mesel"><option value="">Choisir…</option>${people.map(p => `<option value="${esc(p.id)}"${p.id === me ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <button class="lnk" id="leave" style="margin-top:8px">Quitter le groupe et repasser en mode local</button>`;
+  $('sharecopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('sharecopy').lastChild.textContent = 'Copié'; } catch (e) { $('shareurl').select(); } };
+  if ($('sharenative')) $('sharenative').onclick = () => navigator.share({ title: 'Eureka', text: 'On se retrouve où ? Ajoute ton adresse sur Eureka :', url }).catch(() => { });
+  $('mesel').onchange = () => { me = $('mesel').value || null; try { localStorage.setItem('rdv-me-' + gid, me || ''); } catch (e) { } render(); openMine(); };
+  $('leave').onclick = () => { gid = null; history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+  syncState('Synchronisé avec le groupe');
+}
+// Ouvre l'itinéraire de « moi » quand il est affiché
+function openMine() {
+  const i = people.findIndex(p => p.id === me);
+  const d = i >= 0 && document.querySelector(`details.it[data-i="${i}"]`);
+  if (d) { d.open = true; d.classList.add('mine'); }
+}
+$('sharebtn').onclick = () => { if (gid) { $('sharebox').hidden = !$('sharebox').hidden; return; } createGroup(); };
+
+render();
+setBase($('base').value);
+if (groupFromHash()) joinGroup(groupFromHash(), false);
+else if (people.length) fit(people.map(p => [p.lat, p.lng]));
+addEventListener('hashchange', () => { if (groupFromHash() && groupFromHash() !== gid) location.reload(); });
+}
+</script>
+</body>
+</html>
