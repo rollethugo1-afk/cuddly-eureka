@@ -7,6 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 40%22%3E%3Cpath d=%22M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 40 14 40s14-15.7 14-26.1C28 6.2 21.7 0 14 0z%22 fill=%22%23ea4335%22/%3E%3Ctext x=%2214%22 y=%2220%22 font-size=%2214%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22%3EE%3C/text%3E%3C/svg%3E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="application-name" content="Eureka">
 <meta name="apple-mobile-web-app-title" content="Eureka">
 <meta name="description" content="Eureka : trouvez le point de rendez-vous le plus juste entre plusieurs personnes dans une ville, avec les itinéraires de chacun.">
@@ -27,7 +30,18 @@ body{color:var(--ink);font:15px/1.45 Roboto,Arial,sans-serif;overflow:hidden}
 #search .ms{color:var(--muted)}
 #search .logo{width:18px;height:26px}
 #search .sep{width:1px;height:24px;background:var(--line)}
-#sharebtn .ms{color:var(--blue)}
+#sharebtn .ms,#instbtn .ms{color:var(--blue)}
+#instpop{position:fixed;inset:0;z-index:1000;background:rgba(32,33,36,.45);display:grid;place-items:center;padding:16px}
+#instpop[hidden]{display:none}
+#instpop .card{background:#fff;border-radius:16px;max-width:380px;width:100%;padding:20px 20px 12px;box-shadow:0 8px 28px rgba(0,0,0,.3);max-height:calc(100% - 32px);overflow:auto}
+#instpop .ihead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#instpop .ihead img{width:48px;height:48px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#instpop .ihead b{display:block;font-size:18px;font-weight:500}#instpop .ihead small{color:var(--muted);font-size:13px}
+#instpop ol{margin:8px 0 4px;padding-left:22px;font-size:15px;line-height:1.5;color:var(--ink)}
+#instpop li{margin-bottom:8px}
+#instpop li .ms{font-size:20px;vertical-align:-4px;color:var(--blue)}
+#instpop h4{margin:14px 0 2px;font-size:14px;font-weight:500;color:var(--muted)}
+#instpop .row{justify-content:flex-end;margin-top:8px}
 #q{flex:1;border:0;outline:0;font:inherit;font-size:16px;background:none;color:var(--ink);height:100%}
 #q::-webkit-search-cancel-button{display:none}
 #sug{position:absolute;z-index:1000;left:0;right:0;top:52px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);list-style:none;margin:0;padding:6px 0}
@@ -239,11 +253,41 @@ footer{font-size:11px;color:var(--muted);padding:10px 16px}
 </head>
 <body>
 <div id="map" role="application" aria-label="Carte"></div>
+<div id="instpop" hidden role="dialog" aria-modal="true" aria-labelledby="insttitle">
+  <div class="card">
+    <div class="ihead"><img src="icon-192.png" alt=""><span><b id="insttitle">Installer Eureka</b><small>Une icône sur l'écran d'accueil, en plein écran, comme une vraie appli.</small></span></div>
+    <div id="instios" hidden>
+      <ol>
+        <li>Dans <b>Safari</b>, touchez <span class="ms">ios_share</span> <b>Partager</b> (en bas de l'écran, ou en haut sur iPad).</li>
+        <li>Faites défiler et touchez <span class="ms">add_box</span> <b>Sur l'écran d'accueil</b>.</li>
+        <li>Touchez <b>Ajouter</b> : l'icône Eureka apparaît sur l'écran d'accueil.</li>
+      </ol>
+      <p class="hint" id="instiosother" hidden>Dans Chrome ou un autre navigateur sur iPhone, passez par le même bouton <span class="ms" style="font-size:16px;vertical-align:-3px">ios_share</span> Partager. S'il n'y est pas, ouvrez cette page dans Safari.</p>
+    </div>
+    <div id="instand" hidden>
+      <ol>
+        <li>Dans <b>Chrome</b>, touchez le menu <span class="ms">more_vert</span> en haut à droite.</li>
+        <li>Touchez <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</li>
+        <li>Confirmez avec <b>Installer</b>.</li>
+      </ol>
+      <p class="hint">Samsung Internet : menu <span class="ms" style="font-size:16px;vertical-align:-3px">menu</span> puis « Ajouter la page à » › « Écran d'accueil ».</p>
+    </div>
+    <div id="instdesk" hidden>
+      <ol>
+        <li>Dans Chrome ou Edge, cliquez sur l'icône <span class="ms">install_desktop</span> à droite de la barre d'adresse.</li>
+        <li>Ou menu <span class="ms">more_vert</span> › « Caster, enregistrer et partager » › <b>Installer la page en tant qu'appli</b>.</li>
+      </ol>
+      <p class="hint">Sur téléphone, ouvrez simplement <b>rollethugo1-afk.github.io/cuddly-eureka</b> et touchez le même bouton <span class="ms" style="font-size:16px;vertical-align:-3px">install_mobile</span>.</p>
+    </div>
+    <div class="row"><button class="chip" id="instok" style="flex:0 0 auto;background:#e8f0fe;border-color:#e8f0fe;color:#1967d2">J'ai compris</button></div>
+  </div>
+</div>
 <div id="search">
   <svg class="logo" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 40 14 40s14-15.7 14-26.1C28 6.2 21.7 0 14 0z" fill="#ea4335"/><text x="14" y="19.5" font-size="14" font-family="Roboto,Arial,sans-serif" font-weight="700" fill="#fff" text-anchor="middle">E</text></svg>
   <input id="q" type="search" placeholder="Ajouter une personne : adresse, lieu…" autocomplete="off" aria-label="Ajouter une personne par adresse">
   <span class="ms" aria-hidden="true">search</span>
   <span class="sep" aria-hidden="true"></span>
+  <button class="ib" id="instbtn" hidden title="Installer l'appli sur ce téléphone" aria-label="Installer l'appli"><span class="ms">install_mobile</span></button>
   <button class="ib" id="sharebtn" title="Partager le groupe" aria-label="Partager le groupe"><span class="ms">share</span></button>
   <ul id="sug" hidden></ul>
 </div>
@@ -1619,6 +1663,55 @@ if (groupFromHash()) joinGroup(groupFromHash(), false);
 else if (people.length) fit(people.map(p => [p.lat, p.lng]));
 addEventListener('hashchange', () => { if (groupFromHash() && groupFromHash() !== gid) location.reload(); });
 }
+</script>
+<script>
+// ---------- Appli installable (PWA) : service worker + bouton « Installer » ----------
+(() => {
+  const $i = id => document.getElementById(id);
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const safari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let deferred = null;
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  }
+
+  const btn = $i('instbtn'), pop = $i('instpop');
+  const refresh = () => { btn.hidden = standalone() || !(deferred || ios || android); };
+  function help() {
+    $i('instios').hidden = !ios; $i('instiosother').hidden = safari;
+    $i('instand').hidden = ios || !android; $i('instdesk').hidden = ios || android;
+    pop.hidden = false; $i('instok').focus();
+  }
+  async function install() {
+    if (deferred) {
+      const d = deferred; deferred = null;
+      d.prompt();
+      try { await d.userChoice; } catch (e) { }
+      refresh();
+    } else help();
+  }
+  btn.onclick = install;
+  $i('instok').onclick = () => { pop.hidden = true; };
+  pop.onclick = e => { if (e.target === pop) pop.hidden = true; };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) pop.hidden = true; });
+
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; refresh(); });
+  addEventListener('appinstalled', () => {
+    deferred = null; refresh();
+    if (typeof toast === 'function') toast('Eureka est installée : retrouvez-la sur votre écran d\'accueil.');
+  });
+  refresh();
+
+  // Une seule suggestion discrète, sur téléphone, à la première visite
+  if (!standalone() && (ios || android)) {
+    let seen = true; try { seen = !!localStorage.getItem('eureka-inst'); localStorage.setItem('eureka-inst', '1'); } catch (e) { }
+    if (!seen) setTimeout(() => { if (typeof toast === 'function' && !standalone()) toast('Installez Eureka sur votre téléphone.', 'Installer', install); }, 4000);
+  }
+})();
 </script>
 </body>
 </html>
